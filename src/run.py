@@ -55,6 +55,7 @@ def run(source_dir: Path | str, out_dir: Path | str = "site") -> None:
                     .relative_to(from_path) \
                     .with_suffix(".html")
             print(page, "->", page_to)
+            page_to.parent.mkdir(parents=True, exist_ok=True)
             if page.suffix == ".md":
                 doc = pandoc.read(file=str(page))
                 pandoc.write(
@@ -69,7 +70,28 @@ def run(source_dir: Path | str, out_dir: Path | str = "site") -> None:
                 # TODO: what to do for files other than HTML and md
                 shutil.copy(page, page_to)
 
-    raise NotImplementedError
+    post_template = template_dir / "post.html"
+    for entry in meta.get("posts", []):
+        from_path, to_path = _parse_path_spec(entry, source_dir, out_dir)
+        print("posts:", from_path, "->", to_path)
+        posts = from_path.rglob("*.md") if from_path.is_dir() else [from_path]
+        for post in posts:
+            if post.is_dir():
+                continue
+
+            post_to = to_path / post \
+                    .relative_to(from_path) \
+                    .with_suffix(".html")
+            post_to.parent.mkdir(parents=True, exist_ok=True)
+            print(post, "->", post_to)
+            doc = pandoc.read(file=str(post))
+            pandoc.write(
+                    doc, 
+                    str(post_to), 
+                    options=[
+                        f"--template={post_template}",
+                        f"-Vsitetitle:{site_title}",
+                        ])
 
 def _parse_path_spec(entry: str, source_dir: Path, 
                      out_dir: Path) -> tuple[Path, Path]:
