@@ -1,3 +1,4 @@
+import pandoc
 from pathlib import Path
 import shutil
 from typing import Any
@@ -39,6 +40,34 @@ def run(source_dir: Path | str, out_dir: Path | str = "site") -> None:
             shutil.copytree(from_path, to_path, dirs_exist_ok=True)
         else:
             shutil.copy(from_path, to_path)
+
+    # Render pages
+    page_template = template_dir / "page.html"
+    for entry in meta.get("pages", []):
+        from_path, to_path = _parse_path_spec(entry, source_dir, out_dir)
+        print("pages:", from_path, "->", to_path)
+        pages = from_path.rglob("*") if from_path.is_dir() else [from_path]
+        for page in pages:
+            if page.is_dir():
+                continue
+
+            page_to = to_path / page \
+                    .relative_to(from_path) \
+                    .with_suffix(".html")
+            print(page, "->", page_to)
+            if page.suffix == ".md":
+                doc = pandoc.read(file=str(page))
+                pandoc.write(
+                        doc, 
+                        str(page_to), 
+                        options=[
+                            f"--template={page_template}",
+                            f"-Vsitetitle:{site_title}",
+                            ])
+            else:
+                # Copy HTML page
+                # TODO: what to do for files other than HTML and md
+                shutil.copy(page, page_to)
 
     raise NotImplementedError
 
