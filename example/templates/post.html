@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>$if(pagetitle)$$pagetitle$ - $endif$$sitetitle$</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    
+    $for(author-meta)$
+    <meta name="author" content="$author-meta$" />
+    $endfor$
+    $if(date-meta)$
+    <meta name="dcterms.date" content="$date-meta$" />
+    $endif$
+    $if(keywords)$
+    <meta name="keywords" content="$for(keywords)$$keywords$$sep$, $endfor$" />
+    $endif$
+    $if(description-meta)$
+    <meta name="description" content="$description-meta$" />
+    $endif$
+
+    <link rel="stylesheet" href="/css/main.css"/>
+    <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+  </head>
+  <body>
+    $header.html()$
+    <main>
+      <div class="frontmatter">
+        <h1 class="title">$title$</h1>
+        <p class="author">$for(author)$$author$$sep$, $endfor$</p>
+        <p class="date">$date$</p>
+        $if(keywords)$
+        <ul class="keywords">
+          $for(keywords)$
+          <li><a href="/blog?keywords=$keywords$">#$keywords$</a></li>
+          $endfor$
+        </ul>
+        $endif$
+      </div>
+      $body$
+    </main>
+    $footer.html()$
+  </body>
+</html>

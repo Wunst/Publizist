@@ -1,0 +1,21 @@
+site_title: Publizist Example Page
+templates: templates/
+
+pages:
+  # Syntax: `- source dir:target dir`
+  # This places the pages rendered from `pages/` into the site root, e.g.
+  # `pages/about.md` -> `/about.html`
+  - pages:.
+
+posts:
+  - posts:blog
+  # Posts must be Markdown, not HTML, as metadata is used for the post index
+
+static:
+  - css
+  # equivalent to `- css:css`
+  - images
+  - static/favicon.ico:favicon.ico
+  # or `- static/favicon.ico:.`
+  - static/robots.txt:.
+  - static/.htaccess:.
