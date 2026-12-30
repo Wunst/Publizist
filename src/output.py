@@ -42,6 +42,8 @@ class PandocOutput(Output):
                 self.doc, 
                 str(self.out_path), 
                 options=[
+                    f"--wrap=preserve", # For example, do not break in link URL
+                                        # generated from template
                     f"--template={self.template_path}",
                     ] + [
                         f"-V{name}:{value}" for name, value in self.variables.items()
