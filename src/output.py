@@ -1,7 +1,8 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 import shutil
+from typing import Any
 
 import pandoc
 
@@ -33,6 +34,7 @@ class PandocOutput(Output):
 
     template_path: Path
     doc: object
+    variables: dict[str, Any] = field(default_factory=dict)
 
     def write(self) -> None:
         super().write()
@@ -41,5 +43,6 @@ class PandocOutput(Output):
                 str(self.out_path), 
                 options=[
                     f"--template={self.template_path}",
-                    # TODO: variables like site_title
-                    ])
+                    ] + [
+                        f"-V{name}:{value}" for name, value in self.variables.items()
+                        ])

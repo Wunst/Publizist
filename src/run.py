@@ -44,7 +44,10 @@ def run(source_dir: Path | str, out_dir: Path | str = "site") -> None:
             ]:
         for entry in meta.get(input_type, []):
             from_path, to_path = _parse_path_spec(entry, source_dir, out_dir)
-            outputs += _get_outputs_for(from_path, to_path, **kwargs)
+            outputs += _get_outputs_for(from_path, to_path, **kwargs, 
+                                        variables={
+                                            "sitetitle": site_title
+                                            })
 
     for output in outputs:
         output.write()
@@ -58,13 +61,17 @@ def _parse_path_spec(entry: str, source_dir: Path, out_dir: Path) -> \
 
 
 def _get_outputs_for(from_path: Path, to_path: Path, static: bool = False, 
-                     template_path: Path | str = "") -> \
+                     template_path: Path | str = "", 
+                     variables: dict[str, Any] = {}) -> \
         list[Output]:
     """Get all outputs for input directory
 
     # Parameters
     static
     : Whether to always copy files (not render using pandoc)
+
+    variables
+    : Variables to pass to pandoc
     """
 
     inputs = from_path.rglob("*") if from_path.is_dir() else [from_path]
@@ -79,7 +86,8 @@ def _get_outputs_for(from_path: Path, to_path: Path, static: bool = False,
             outputs.append(PandocOutput(
                 out_path.with_suffix(".html"),
                 Path(template_path),
-                doc
+                doc,
+                variables
                 ))
         else:
             outputs.append(CopyOutput(out_path, in_path))
