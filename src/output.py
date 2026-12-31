@@ -26,7 +26,8 @@ class CopyOutput(Output):
 
     def write(self) -> None:
         super().write()
-        shutil.copy(self.in_path, self.out_path)
+        out_path = shutil.copy(self.in_path, self.out_path)
+        print("W", out_path)
 
 @dataclass
 class PandocOutput(Output):
@@ -38,6 +39,7 @@ class PandocOutput(Output):
 
     def write(self) -> None:
         super().write()
+        print("W", self.out_path)
         pandoc.write(
                 self.doc, 
                 str(self.out_path), 

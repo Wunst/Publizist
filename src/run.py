@@ -1,3 +1,6 @@
+import dateutil.parser
+import importlib.resources
+import json
 from pathlib import Path
 import shutil
 from typing import Any
@@ -5,6 +8,8 @@ from typing import Any
 import pandoc
 import yaml
 
+from . import anchor
+from .model import Post
 from .output import CopyOutput, Output, PandocOutput
 
 
@@ -37,20 +42,58 @@ def run(source_dir: Path | str, out_dir: Path | str = "site") -> None:
         raise NotADirectoryError(f"Not a directory: {template_dir}")
 
     outputs: list[Output] = []
-    for input_type, kwargs in [
-            ("static", { "static": True }),
-            ("pages", { "template_path": template_dir / "page.html" }),
-            ("posts", { "template_path": template_dir / "post.html" }),
-            ]:
-        for entry in meta.get(input_type, []):
-            from_path, to_path = _parse_path_spec(entry, source_dir, out_dir)
-            outputs += _get_outputs_for(from_path, to_path, **kwargs, 
-                                        variables={
-                                            "sitetitle": site_title
-                                            })
+    posts: list[Post] = []
+
+    for entry in meta.get("static", []):
+        outputs += _get_outputs_for_path_spec(entry, source_dir, out_dir, 
+                                              static=True)
+
+    page_template = template_dir / "page.html"
+    for entry in meta.get("pages", []):
+        outputs += _get_outputs_for_path_spec(entry, source_dir, out_dir, 
+                                              template_path=page_template,
+                                              variables={
+                                                  "sitetitle": site_title,
+                                                  })
+
+    post_template = template_dir / "post.html"
+    with importlib.resources.path(anchor, "resources", "metadata_template.json"
+                                  ) as metadata_template:
+        for entry in meta.get("posts", []):
+            post_outputs = _get_outputs_for_path_spec(entry, source_dir, out_dir, 
+                                                      template_path=post_template,
+                                                      variables={
+                                                          "sitetitle": site_title,
+                                                          })
+            outputs += post_outputs
+            for output in post_outputs:
+                assert isinstance(output, PandocOutput)
+
+                # Extract post metadata
+                post = json.loads(
+                        pandoc.write(
+                            output.doc,
+                            options=[f"--template={metadata_template}"]
+                            ))
+                authors = post.get("author", [])
+                authors = authors if isinstance(authors, list) else [authors]
+                posts.append(Post(
+                    "",
+                    title=post["title"],
+                    authors=authors,
+                    date=dateutil.parser.parse(post["date"]).date(),
+                    keywords=post.get("keywords", []),
+                    lang=post.get("lang")
+                    ))
 
     for output in outputs:
         output.write()
+
+
+def _get_outputs_for_path_spec(entry: str, source_dir: Path, out_dir: Path,
+                               *args, **kwargs) -> list[Output]:
+    from_path, to_path = _parse_path_spec(entry, source_dir, out_dir)
+    return _get_outputs_for(from_path, to_path, *args, **kwargs)
 
 
 def _parse_path_spec(entry: str, source_dir: Path, out_dir: Path) -> \
@@ -82,6 +125,7 @@ def _get_outputs_for(from_path: Path, to_path: Path, static: bool = False,
 
         out_path = to_path / in_path.relative_to(from_path)
         if in_path.suffix == ".md" and not static:
+            print("R", in_path)
             doc = pandoc.read(file=str(in_path))
             outputs.append(PandocOutput(
                 out_path.with_suffix(".html"),
